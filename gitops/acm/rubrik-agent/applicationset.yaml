@@ -23,7 +23,7 @@ spec:
     spec:
       project: default
       source:
-        repoURL: https://github.com/ooadeniyi71/ocplab.git
+        repoURL: https://github.com/ooadeniyi12479/ocplab.git
         targetRevision: main
         path: 'acm-operators-config/rubrik-agent/overlays/{{.name}}'
       destination:
