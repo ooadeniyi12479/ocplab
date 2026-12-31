@@ -1,133 +1,96 @@
-# Rubrik backup agent (9.6.2) – GitOps runbook
+# Rubrik Kubernetes agent (appscontroller 9.6.1) – GitOps runbook
 
-Deploys the Rubrik Kubernetes backup agent to ACM-managed OpenShift clusters
-with OpenShift GitOps (Argo CD). Hub-side rollout objects live in
-[`gitops/acm/rubrik-agent`](../../gitops/acm/rubrik-agent); controller RBAC in
-[`gitops/rbac/rubrik-agent-rbac.yaml`](../../gitops/rbac/rubrik-agent-rbac.yaml).
+Deploys the Rubrik Kubernetes agent – the **appscontroller** operator
+(Rubrik KUPR) – to OpenShift with OpenShift GitOps (Argo CD).
 
-> **Status:** not yet deployed. `overlays/local-cluster` still needs the agent
-> args and the sealed registration/pull secrets from a real RSC manifest, and the
-> manifests have not had a server-side dry-run against a cluster yet.
+The manifests are modelled on the install found on **dell1ocp4sno1**
+(namespace `rubrik-agent`, created 2026-11-14), so Argo CD adopts those live
+objects unchanged. `test/live-reference.yaml` is a capture of that install and
+CI checks every overlay against it.
+
+> **Status:** the agent is deployed with `replicas: 0`. It cannot start until
+> the **RubrikCluster CRD and resource** from RSC are added – see
+> [`rsc/README.md`](rsc/README.md). Without them it exits with
+> `unable to get cdm id … (get rubrikclusters.clusters.kupr.rubrik.com)`.
 
 ## Layout
 
 ```
 rubrik-agent/
-├── base/                     Namespace rubrik-kupr, SA rubrik-backup-agent, RBAC,
-│                             nonroot-v2 SCC binding, Deployment (tag 9.6.2 pinned here)
+├── base/                    Namespace rubrik-agent, SA rubrik-agent-sa, Role/RoleBinding
+│                            rubrik-agent-rubrikcluster-reader, Deployment rubrik-appscontroller
+│                            (image tag pinned here)
 ├── overlays/
-│   ├── local-cluster/        hub cluster: image path + sealed secrets (per cluster)
-│   │   └── secret.example.yaml   template only, never committed with real values
-│   └── test/                 CI fixture: fake values matching test/sample-rsc-manifest.yaml
+│   ├── dell1ocp4sno1/       plain Argo CD Application; sealed jfrog-pull-secret; replicas 0
+│   ├── local-cluster/       ACM hub (ApplicationSet in gitops/acm/rubrik-agent)
+│   └── test/                CI fixture
+├── rsc/README.md            what RSC must provide (CRD, RubrikCluster, token, extra RBAC)
 └── test/
-    ├── sample-rsc-manifest.yaml  SYNTHETIC manifest used by CI
-    └── verify.sh                 render an overlay and diff it against an RSC manifest
+    ├── live-reference.yaml  captured from the running install (no secrets)
+    ├── capture-live.sh      re-captures it from the logged-in cluster
+    └── verify.sh            render an overlay and compare it with a reference manifest
 ```
 
 | Object | Name |
 |---|---|
-| Namespace | `rubrik-kupr` |
-| ServiceAccount / Deployment | `rubrik-backup-agent` (container `backup-agent`) |
-| ClusterRole / binding | `rubrik-backup-role` / `rubrik-backup-agent-binding` |
-| Config secret | `rubrik-agent-config` |
-| Image pull secret | `rubrik-regcred` |
-| Image | `registry.rubrik.com/kupr/backup-agent:9.6.2` |
-| SCC | built-in `nonroot-v2` |
+| Namespace | `rubrik-agent` (never pruned/deleted by Argo CD) |
+| ServiceAccount | `rubrik-agent-sa` |
+| Role / RoleBinding | `rubrik-agent-rubrikcluster-reader` – get/list/watch `rubrikclusters.clusters.kupr.rubrik.com` |
+| Deployment / container | `rubrik-appscontroller` / `appscontroller` (selector `app: rubrik-appscontroller`, immutable) |
+| Image | `trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller:9.6.1` |
+| Pull secret | `jfrog-pull-secret` (SealedSecret per cluster) |
+| Security | runs under the default `restricted-v2` SCC |
 
-## Prerequisites
+## How it is deployed
 
-- OpenShift GitOps operator on the hub; ACM with the target clusters imported.
-- CSI snapshots on each target cluster. With LVMS the `LVMCluster` needs a
-  `thinPoolConfig` (the repo's `lvmcluster.yaml` has one); check
-  `oc get volumesnapshotclass` shows `lvms-vg1`.
-- Sealed Secrets controller on each target cluster, and `kubeseal` locally
-  (`brew install kubeseal`). External Secrets works too – swap the sealed files
-  for an `ExternalSecret` that produces the same Secret names.
-- Network access from the cluster to RSC and `registry.rubrik.com`
-  (or mirror the image and change `newName` in the overlay).
-- Local tools: `oc`, `jq`, `yq`.
+| Cluster | Mechanism |
+|---|---|
+| dell1ocp4sno1 (no ACM) | Application `rubrik-agent` in [`gitops/argocd/clusters/dell1ocp4sno1`](../../gitops/argocd/clusters/dell1ocp4sno1), child of the `dell1ocp4sno1-cluster-config` root app |
+| ACM managed clusters | ApplicationSet in [`gitops/acm/rubrik-agent`](../../gitops/acm/rubrik-agent) – label a cluster `backup=rubrik` and add `overlays/<name>` |
 
-## Finish-up steps
+Controller RBAC (apply once by hand): [`gitops/rbac/rubrik-agent-rbac.yaml`](../../gitops/rbac/rubrik-agent-rbac.yaml).
+Secrets are sealed with the Sealed Secrets controller in namespace
+`sealed-secrets` (`kubeseal --controller-namespace sealed-secrets`).
 
-### 1. Get the real manifest from RSC
-RSC → **Inventory → Kubernetes → Add cluster**. Save the generated YAML outside
-the repo (it contains a registration token), e.g. `~/Downloads/rsc-local-cluster.yaml`.
+## Starting the agent
 
-### 2. Compare it with the overlay
-```bash
-cd acm-operators-config/rubrik-agent
-test/verify.sh overlays/local-cluster ~/Downloads/rsc-local-cluster.yaml
-```
-Every `FAIL` names a value to copy into the overlay:
-- **args** → add a `patches:` entry to `overlays/local-cluster/kustomization.yaml`
-  (see `overlays/test/kustomization.yaml` for the pattern).
-- **image** → `images[].newName` in the overlay (keep the tag in `base`).
-- **ClusterRole rules / SCC** → if Rubrik's manifest needs more than `base/rbac.yaml`
-  or `nonroot-v2`, change `base/` (affects every cluster).
-- **secret keys** → use the manifest's key names in step 3.
+1. **Get the RSC manifest** for the cluster (RSC → Inventory → Kubernetes →
+   Add cluster). Save it outside the repo – it contains credentials.
+2. **Compare** it with the overlay:
+   ```bash
+   cd acm-operators-config/rubrik-agent
+   test/verify.sh overlays/dell1ocp4sno1 ~/Downloads/rsc-dell1ocp4sno1.yaml
+   ```
+   Every `FAIL` names a value to bring over. If RSC uses a newer image tag,
+   change `newTag` in `base/kustomization.yaml` and `EXPECTED_TAG` in `test/verify.sh`.
+3. **Add what RSC provides** as listed in [`rsc/README.md`](rsc/README.md):
+   CRDs → `base/crds/`, the RubrikCluster resource → the overlay, its
+   credentials → a SealedSecret in the overlay, extra RBAC → `base/rbac.yaml`.
+4. **Remove the `replicas: 0` patch** from the overlay, open a PR, merge.
+   Argo CD rolls it out; check with
+   ```bash
+   oc get pods -n rubrik-agent
+   oc logs -n rubrik-agent deploy/rubrik-appscontroller | tail
+   ```
+   The cluster should then appear as **Connected** in RSC.
 
-If the RSC manifest uses different object names, update the variables at the top
-of `test/verify.sh` (`NS`, `DEPLOY`, `CLUSTERROLE`, `SECRET`).
+## Another cluster
 
-### 3. Seal the secrets (run against the *target* cluster)
-```bash
-cd overlays/local-cluster
-cp secret.example.yaml /tmp/rubrik-secret.yaml    # fill in real values, outside the repo
-kubeseal --format yaml -n rubrik-kupr < /tmp/rubrik-secret.yaml \
-  > rubrik-agent-config.sealedsecret.yaml
+Copy `overlays/dell1ocp4sno1` to `overlays/<name>` and replace the sealed
+pull secret – a SealedSecret only decrypts on the cluster it was sealed for:
+see `overlays/local-cluster/secret.example.yaml` for both ways to create it.
 
-oc create secret docker-registry rubrik-regcred -n rubrik-kupr \
-  --docker-server=registry.rubrik.com --docker-username=<user> --docker-password=<pass> \
-  --dry-run=client -o yaml | kubeseal --format yaml > rubrik-regcred.sealedsecret.yaml
-rm /tmp/rubrik-secret.yaml
-```
-Uncomment both lines under `resources:` in `overlays/local-cluster/kustomization.yaml`.
-
-### 4. Verify, then open a PR
-```bash
-test/verify.sh overlays/local-cluster ~/Downloads/rsc-local-cluster.yaml
-```
-While logged in to the cluster this also runs `oc apply --dry-run=server`.
-CI (`.github/workflows/rubrik-agent-verify.yaml`) re-checks every overlay and
-rejects plaintext Secrets outside the test fixtures.
-
-### 5. Apply the hub-side objects (once)
-```bash
-oc apply -f gitops/rbac/rubrik-agent-rbac.yaml
-oc apply -k gitops/acm/rubrik-agent
-```
-Nothing in the cluster watches these paths automatically. To manage them through
-GitOps instead, add `gitops/acm/rubrik-agent` to the hub's root Application.
-
-### 6. Onboard a cluster
-```bash
-oc label managedcluster local-cluster backup=rubrik
-```
-For another cluster `<name>`: copy `overlays/local-cluster` to `overlays/<name>`,
-seal that cluster's own secrets (step 3), merge, then label it.
-The Placement keeps unreachable clusters selected so a network blip does not
-prune the agent.
-
-### 7. Check it
-```bash
-oc get applicationset,applications -n openshift-gitops | grep rubrik
-oc get pods -n rubrik-kupr                     # on the target cluster
-oc logs -n rubrik-kupr deploy/rubrik-backup-agent | tail
-```
-In RSC the cluster should show **Connected**; then assign SLA domains to namespaces.
-
-## Upgrading the agent
-Change `newTag` in `base/kustomization.yaml` and the `app.kubernetes.io/version`
-labels in `base/deployment.yaml`, update `EXPECTED_TAG` in `test/verify.sh`,
-and open a PR.
+## Upgrading
+Change `newTag` in `base/kustomization.yaml` and `EXPECTED_TAG` in
+`test/verify.sh`; after the rollout, refresh the reference with
+`test/capture-live.sh`.
 
 ## Troubleshooting
 
 | Symptom | Likely cause / fix |
 |---|---|
-| Pod `CreateContainerConfigError` | `rubrik-agent-config` missing – sealed secret not added or controller can't decrypt (sealed for a different cluster). |
-| `ImagePullBackOff` | `rubrik-regcred` missing/wrong, or no egress to the registry. |
-| `unable to validate against any security context constraint` | Agent needs more than `nonroot-v2`; bind the SCC Rubrik's manifest requires in `base/scc-rolebinding.yaml`. |
-| Argo sync: `attempting to grant RBAC permissions not currently held` | `gitops/rbac/rubrik-agent-rbac.yaml` not applied (needs `escalate`/`bind`). |
-| No Application generated | Cluster not labelled `backup=rubrik`, not in the `default` ManagedClusterSet, or `overlays/<name>` missing. |
-| Snapshots fail | No `VolumeSnapshotClass` – LVMS without a thin pool. |
+| `unable to get cdm id … rubrikclusters.clusters.kupr.rubrik.com` | RubrikCluster CRD/resource missing – step 3 |
+| `ImagePullBackOff` | `jfrog-pull-secret` missing, sealed for another cluster, or expired credentials (JFrog *trial* registry) |
+| SealedSecret `Synced=False` "already exists" | an unmanaged Secret with that name exists: `oc annotate secret <name> -n rubrik-agent sealedsecrets.bitnami.com/managed=true` |
+| `forbidden` errors in the agent log after start-up | operator needs more RBAC – take it from the RSC manifest into `base/rbac.yaml` |
+| Argo sync: `attempting to grant RBAC permissions not currently held` | `gitops/rbac/rubrik-agent-rbac.yaml` not applied |

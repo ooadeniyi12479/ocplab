@@ -1,0 +1,78 @@
+# Captured 2026-12-31 from the running install on dell1ocp4sno1
+# (namespace rubrik-agent). Generated metadata, status and defaulted fields removed;
+# no Secrets. test/verify.sh compares overlays against this.
+# Re-capture with: test/capture-live.sh
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rubrik-agent
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rubrik-agent-sa
+  namespace: rubrik-agent
+imagePullSecrets:
+  - name: jfrog-pull-secret
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rubrik-agent-rubrikcluster-reader
+  namespace: rubrik-agent
+rules:
+  - apiGroups:
+      - clusters.kupr.rubrik.com
+    resources:
+      - rubrikclusters
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rubrik-agent-rubrikcluster-reader
+  namespace: rubrik-agent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rubrik-agent-rubrikcluster-reader
+subjects:
+  - kind: ServiceAccount
+    name: rubrik-agent-sa
+    namespace: rubrik-agent
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rubrik-appscontroller
+  namespace: rubrik-agent
+spec:
+  selector:
+    matchLabels:
+      app: rubrik-appscontroller
+  template:
+    metadata:
+      labels:
+        app: rubrik-appscontroller
+    spec:
+      serviceAccountName: rubrik-agent-sa
+      imagePullSecrets:
+        - name: jfrog-pull-secret
+      containers:
+        - name: appscontroller
+          image: trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller:9.6.1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 256Mi

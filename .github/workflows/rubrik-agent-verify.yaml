@@ -22,8 +22,14 @@ jobs:
       - uses: actions/checkout@v4
 
       # kubectl, jq and yq (v4) are preinstalled on ubuntu-latest runners
-      - name: Test overlay matches sample RSC manifest
-        run: acm-operators-config/rubrik-agent/test/verify.sh overlays/test test/sample-rsc-manifest.yaml
+      - name: Every overlay matches the live reference of the real agent
+        run: |
+          set -e
+          for o in acm-operators-config/rubrik-agent/overlays/*/; do
+            echo "::group::verify $o"
+            acm-operators-config/rubrik-agent/test/verify.sh "overlays/$(basename "$o")" test/live-reference.yaml
+            echo "::endgroup::"
+          done
 
       - name: Every overlay builds
         run: |

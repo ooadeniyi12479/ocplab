@@ -1,7 +1,16 @@
+# Rubrik Kubernetes agent ("appscontroller", Rubrik KUPR operator).
+# Modelled on the install found on dell1ocp4sno1 (namespace rubrik-agent,
+# created 2026-11-14) so Argo CD adopts those live objects unchanged:
+# same names, same Deployment selector (immutable), same Role rules.
+#
+# Not here yet: the RubrikCluster CRD + RubrikCluster resource
+# (rubrikclusters.clusters.kupr.rubrik.com). They come from RSC and carry the
+# CDM id/token; without them the agent exits with "unable to get cdm id".
+# See ../rsc/README.md.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: rubrik-kupr
+namespace: rubrik-agent
 
 labels:
   - pairs:
@@ -13,13 +22,12 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - rbac.yaml
-  - scc-rolebinding.yaml
   - deployment.yaml
 
-# Single place to pin / upgrade the Rubrik agent version.
-# Only the TAG is set here; each overlay sets newName (registry path) for the
-# same `name: rubrik-k8s-agent`. Setting newName here would rename the image
-# and overlays' image rules would silently stop matching.
+# Single place to pin / upgrade the agent version. 9.6.1 is the tag proven to
+# exist in the registry (running on dell1ocp4sno1); change to 9.6.2 once
+# confirmed available. Overlays set only newName (registry path) - setting
+# newName here would make the overlays' image rules stop matching.
 images:
-  - name: rubrik-k8s-agent
-    newTag: "9.6.2"
+  - name: rubrik-appscontroller
+    newTag: "9.6.1"

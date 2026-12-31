@@ -1,27 +1,13 @@
-# TEST overlay: base + values lifted from test/sample-rsc-manifest.yaml (synthetic).
-# Safe to commit: every value here is fake. Do NOT point a production Argo
-# Application at this path.
+# TEST overlay used by CI: base + the registry path of the real install.
+# test/verify.sh compares its render with test/live-reference.yaml (captured
+# from the running install on dell1ocp4sno1, no secrets). Do NOT point an
+# Argo CD Application at this path.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
   - ../../base
-  - rubrik-agent-config.secret.yaml   # plain Secret OK here: fake values only
 
-# Registry path only - the 9.6.2 tag comes from base.
 images:
-  - name: rubrik-k8s-agent
-    newName: registry.rubrik.example.invalid/rsc/k8s-agent
-
-patches:
-  # args copied from the sample manifest
-  - target:
-      kind: Deployment
-      name: rubrik-backup-agent
-    patch: |-
-      - op: add
-        path: /spec/template/spec/containers/0/args
-        value:
-          - --rsc-url=$(RSC_URL)
-          - --cluster-uuid=$(CLUSTER_UUID)
-          - --log-level=debug
+  - name: rubrik-appscontroller
+    newName: trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller

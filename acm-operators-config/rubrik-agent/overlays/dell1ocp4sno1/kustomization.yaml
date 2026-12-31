@@ -1,29 +1,27 @@
 # dell1ocp4sno1 (SNO, no ACM) - deployed by a plain Argo CD Application:
 # gitops/argocd/clusters/dell1ocp4sno1/rubrik-agent.yaml
 #
-# replicas is 0 until the real RSC registration secret exists: without it the
-# pod could only crash-loop. To start the agent:
-#   1. seal this cluster's secrets (README step 3, kubeseal needs
-#      --controller-namespace sealed-secrets) into this folder
-#   2. uncomment them under resources:
-#   3. delete the replicas patch below, merge to main
+# Adopts the existing install in namespace rubrik-agent (created 2026-11-14).
+# replicas is 0 because the agent can't start without the RubrikCluster
+# CRD/resource from RSC (it crash-looped 500+ times). To start it, add those
+# as described in ../../rsc/README.md and delete the replicas patch below.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
   - ../../base
-  # - rubrik-agent-config.sealedsecret.yaml
-  # - rubrik-regcred.sealedsecret.yaml
+  # The existing jfrog-pull-secret, sealed for this cluster's controller.
+  - jfrog-pull-secret.sealedsecret.yaml
 
-# Registry path only - the 9.6.2 tag is pinned in base.
+# Registry path only - the tag is pinned in base.
 images:
-  - name: rubrik-k8s-agent
-    newName: registry.rubrik.com/kupr/backup-agent
+  - name: rubrik-appscontroller
+    newName: trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller
 
 patches:
   - target:
       kind: Deployment
-      name: rubrik-backup-agent
+      name: rubrik-appscontroller
     patch: |-
       - op: replace
         path: /spec/replicas
