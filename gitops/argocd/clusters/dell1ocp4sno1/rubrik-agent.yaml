@@ -1,0 +1,39 @@
+# Rubrik backup agent on dell1ocp4sno1. This cluster has no ACM, so a plain
+# Application replaces the ApplicationSet in gitops/acm/rubrik-agent.
+# Controller RBAC: gitops/rbac/rubrik-agent-rbac.yaml (apply once by hand).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rubrik-agent
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ooadeniyi12479/ocplab.git
+    targetRevision: main
+    path: acm-operators-config/rubrik-agent/overlays/dell1ocp4sno1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rubrik-kupr
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  # The agent may write state back into its config secret after registering.
+  ignoreDifferences:
+    - kind: Secret
+      name: rubrik-agent-config
+      namespace: rubrik-kupr
+      jsonPointers:
+        - /data
