@@ -63,7 +63,7 @@ spec:
         - name: dockerhub-pull-secret
       containers:
         - name: appscontroller
-          image: docker.io/rubrikinc/appscontroller:9.6.1
+          image: docker.io/rubrikinc/appscontroller:9.6.2
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

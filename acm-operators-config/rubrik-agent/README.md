@@ -1,4 +1,4 @@
-# Rubrik Kubernetes agent (appscontroller 9.6.1) – GitOps runbook
+# Rubrik Kubernetes agent (appscontroller 9.6.2) – GitOps runbook
 
 Deploys the Rubrik Kubernetes agent – the **appscontroller** operator
 (Rubrik KUPR) – to OpenShift with OpenShift GitOps (Argo CD).
@@ -37,7 +37,7 @@ rubrik-agent/
 | ServiceAccount | `rubrik-agent-sa` |
 | Role / RoleBinding | `rubrik-agent-rubrikcluster-reader` – get/list/watch `rubrikclusters.clusters.kupr.rubrik.com` |
 | Deployment / container | `rubrik-appscontroller` / `appscontroller` (selector `app: rubrik-appscontroller`, immutable) |
-| Image | `docker.io/rubrikinc/appscontroller:9.6.1` (public Docker Hub repo; 9.6.2 also available) |
+| Image | `docker.io/rubrikinc/appscontroller:9.6.2` (public Docker Hub repo) |
 | Pull secret | `dockerhub-pull-secret` - Docker Hub account `spcsng` + access token (SealedSecret per cluster) |
 | Security | runs under the default `restricted-v2` SCC |
 

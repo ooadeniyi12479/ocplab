@@ -27,8 +27,7 @@ resources:
 # Single place to pin / upgrade the agent image. Public Docker Hub repo
 # rubrikinc/appscontroller; pulls authenticate as the spcsng Docker Hub
 # account via dockerhub-pull-secret (avoids anonymous rate limits).
-# 9.6.2 also exists there.
 images:
   - name: rubrik-appscontroller
     newName: docker.io/rubrikinc/appscontroller
-    newTag: "9.6.1"
+    newTag: "9.6.2"

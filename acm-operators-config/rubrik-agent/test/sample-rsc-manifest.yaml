@@ -2,7 +2,7 @@
 #  SAMPLE RSC MANIFEST - PARTLY SYNTHETIC, NOT FROM RUBRIK
 #
 #  REAL (copied from the running install on dell1ocp4sno1, test/live-reference.yaml):
-#    Namespace, ServiceAccount, Role, RoleBinding, Deployment (image 9.6.1)
+#    Namespace, ServiceAccount, Role, RoleBinding, Deployment (image 9.6.2)
 #  INVENTED (marked SYNTHETIC below):
 #    the RubrikCluster CRD schema, the RubrikCluster resource and its fields,
 #    the credentials Secret, the extra ClusterRole. Group/kind/plural come
@@ -68,7 +68,7 @@ spec:
         - name: dockerhub-pull-secret
       containers:
         - name: appscontroller
-          image: docker.io/rubrikinc/appscontroller:9.6.1
+          image: docker.io/rubrikinc/appscontroller:9.6.2
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
