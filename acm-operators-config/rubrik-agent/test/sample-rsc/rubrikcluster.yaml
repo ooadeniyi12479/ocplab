@@ -1,0 +1,12 @@
+# SYNTHETIC - extracted from ../sample-rsc-manifest.yaml (not from Rubrik).
+apiVersion: clusters.kupr.rubrik.com/v1
+kind: RubrikCluster
+metadata:
+  name: rubrik-cluster
+  namespace: rubrik-agent
+spec:
+  cdmId: 00000000-0000-4000-8000-000000000000
+  rscUrl: https://sample-tenant.my.rubrik.example.invalid
+  clusterName: dell1ocp4sno1
+  credentialsSecretRef:
+    name: rubrik-rsc-credentials
