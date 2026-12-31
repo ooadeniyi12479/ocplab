@@ -21,9 +21,10 @@ rules:
   - apiGroups: ["agent.open-cluster-management.io"]
     resources: ["klusterletaddonconfigs"]
     verbs: ["create", "get", "list", "patch", "update", "watch"]
-  # ManagedClusterSetBinding to the default set.
+  # bind: ManagedClusterSetBinding to the default set.
+  # join: put a ManagedCluster into a set (clusterset label).
   - apiGroups: ["cluster.open-cluster-management.io"]
-    resources: ["managedclustersets/bind"]
+    resources: ["managedclustersets/bind", "managedclustersets/join"]
     verbs: ["create"]
   - apiGroups: ["cluster.open-cluster-management.io"]
     resources: ["managedclustersets"]
