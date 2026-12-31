@@ -7,3 +7,5 @@ resources:
   - lvms-lvmcluster.yaml
   - sealed-secrets.yaml
   - rubrik-agent.yaml
+  - acm-operator.yaml
+  - acm-multiclusterhub.yaml
