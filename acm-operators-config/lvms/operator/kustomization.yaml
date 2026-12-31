@@ -1,0 +1,8 @@
+# LVM Storage (LVMS) operator - OLM install.
+# Apply first; the LVMCluster (../lvmcluster) needs the CRD this creates.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - operatorgroup.yaml
+  - subscription.yaml

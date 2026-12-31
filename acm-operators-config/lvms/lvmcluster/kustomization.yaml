@@ -1,0 +1,6 @@
+# LVMCluster for dell1ocp4sno1 (SNO). Apply after ../operator has installed
+# (the LVMCluster CRD must exist).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - lvmcluster.yaml
