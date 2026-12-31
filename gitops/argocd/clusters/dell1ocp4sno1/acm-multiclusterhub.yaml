@@ -1,0 +1,40 @@
+# The MultiClusterHub turns dell1ocp4sno1 into the ACM hub. Deleting it
+# uninstalls ACM: prune is off and the resource carries Prune=false,Delete=false.
+# SkipDryRunOnMissingResource + retry cover the window before acm-operator
+# has installed the MultiClusterHub CRD.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: acm-multiclusterhub
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ooadeniyi12479/ocplab.git
+    targetRevision: main
+    path: acm-operators-config/acm-hub/multiclusterhub
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: open-cluster-management
+  ignoreDifferences:
+    # The operator fills in defaults (overrides, imagePullSecret, ...).
+    - group: operator.open-cluster-management.io
+      kind: MultiClusterHub
+      jqPathExpressions:
+        - .spec.overrides
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
