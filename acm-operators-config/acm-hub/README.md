@@ -43,11 +43,37 @@ Delete the two Argo CD Applications first (resources stay, `Delete=false`),
 then `oc delete multiclusterhub multiclusterhub -n open-cluster-management`,
 wait for it to finish, then remove the Subscription and CSV.
 
+## Managed clusters (spokes)
+
+`managed-clusters/` holds one `ManagedCluster` + `KlusterletAddonConfig`
+per imported cluster (Argo CD app `acm-managed-clusters`, wave 2). Current
+spokes: **dell1ocp4sno2**.
+
+Import credentials never go in Git. Before adding a cluster file, create a
+one-time auto-import secret on the hub (ACM deletes it after the import):
+
+```sh
+oc login --context ... https://api.<cluster>:6443          # the new cluster
+T=$(oc --context <new-cluster-context> whoami -t)
+oc create namespace <cluster>                              # on the hub
+oc create secret generic auto-import-secret -n <cluster> \
+  --from-literal=autoImportRetry=5 \
+  --from-literal=server=https://api.<cluster>:6443 \
+  --from-literal=token="$T"
+```
+
+Labels on the ManagedCluster opt it into the hub's ApplicationSets
+(`gitops/acm`, Argo CD app `acm-spoke-gitops`, wave 3):
+
+| Label | Effect |
+|-------|--------|
+| `gitops: ocplab` | Placement `ocplab-spokes` -> registered in the hub Argo CD (GitOpsCluster) and gets the Sealed Secrets controller |
+| `backup: rubrik` | Placement `rubrik-clusters` -> Rubrik agent from `rubrik-agent/overlays/<cluster>` (needs `gitops: ocplab` too) |
+
 ## Rubrik agent and local-cluster
 
 The Rubrik agent on this cluster is deployed by the plain Application
-`rubrik-agent` (overlay `dell1ocp4sno1`). Do **not** also apply the ACM
-ApplicationSet in `gitops/acm/rubrik-agent/` to this hub: it targets
-`local-cluster`, which is the same cluster, and two Argo CD apps would fight
-over the same objects in namespace `rubrik-agent`. That ApplicationSet is for
-other clusters this hub manages.
+`rubrik-agent` (overlay `dell1ocp4sno1`). The ACM ApplicationSet in
+`gitops/acm/rubrik-agent/` is for the spokes only: its Placement excludes
+`local-cluster` (this same cluster), otherwise two Argo CD apps would fight
+over the objects in namespace `rubrik-agent`.

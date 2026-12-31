@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - "acm-operators-config/rubrik-agent/**"
-      - "gitops/acm/rubrik-agent/**"
+      - "gitops/acm/**"
       - ".github/workflows/rubrik-agent-verify.yaml"
   push:
     branches: [main]
     paths:
       - "acm-operators-config/rubrik-agent/**"
-      - "gitops/acm/rubrik-agent/**"
+      - "gitops/acm/**"
 
 permissions:
   contents: read
@@ -45,7 +45,7 @@ jobs:
           done
 
       - name: ACM rollout manifests build
-        run: kubectl kustomize gitops/acm/rubrik-agent > /dev/null
+        run: kubectl kustomize gitops/acm > /dev/null
 
       - name: No plaintext Secrets outside the test overlay
         run: |

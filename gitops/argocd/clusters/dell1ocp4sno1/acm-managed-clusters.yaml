@@ -1,0 +1,37 @@
+# ManagedClusters imported into the ACM hub. Deleting one detaches that
+# cluster: prune is off and the resources carry Prune=false,Delete=false.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: acm-managed-clusters
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ooadeniyi12479/ocplab.git
+    targetRevision: main
+    path: acm-operators-config/acm-hub/managed-clusters
+  destination:
+    server: https://kubernetes.default.svc
+  ignoreDifferences:
+    # ACM fills in these on the ManagedCluster.
+    - group: cluster.open-cluster-management.io
+      kind: ManagedCluster
+      jqPathExpressions:
+        - .spec.managedClusterClientConfigs
+        - .spec.leaseDurationSeconds
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

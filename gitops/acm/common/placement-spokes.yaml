@@ -1,0 +1,24 @@
+# Every managed cluster that opted in with label gitops=ocplab, never the hub
+# itself (the hub's own config is in gitops/argocd/clusters/dell1ocp4sno1).
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: ocplab-spokes
+spec:
+  clusterSets:
+    - default
+  predicates:
+    - requiredClusterSelector:
+        labelSelector:
+          matchLabels:
+            gitops: ocplab
+          matchExpressions:
+            - key: name
+              operator: NotIn
+              values: ["local-cluster"]
+  # Don't drop a cluster (and its Applications) on a brief network blip.
+  tolerations:
+    - key: cluster.open-cluster-management.io/unreachable
+      operator: Exists
+    - key: cluster.open-cluster-management.io/unavailable
+      operator: Exists

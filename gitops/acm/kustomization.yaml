@@ -1,0 +1,8 @@
+# Everything the ACM hub (dell1ocp4sno1) uses to configure its spokes.
+# Deployed by the hub Application gitops/argocd/clusters/dell1ocp4sno1/acm-spoke-gitops.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - common
+  - sealed-secrets
+  - rubrik-agent

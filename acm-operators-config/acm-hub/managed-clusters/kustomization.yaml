@@ -1,0 +1,11 @@
+# Clusters managed by the ACM hub on dell1ocp4sno1. One file per cluster.
+# Import credentials are NOT here: create a one-time auto-import-secret by
+# hand (see ../README.md); ACM deletes it after the import.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Deleting a ManagedCluster detaches (and cleans up) that cluster, so Argo CD
+# never prunes or deletes these.
+commonAnnotations:
+  argocd.argoproj.io/sync-options: Prune=false,Delete=false
+resources:
+  - dell1ocp4sno2.yaml

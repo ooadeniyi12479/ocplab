@@ -10,6 +10,11 @@ spec:
         labelSelector:
           matchLabels:
             backup: rubrik
+          # The hub runs its agent via the plain rubrik-agent Application.
+          matchExpressions:
+            - key: name
+              operator: NotIn
+              values: ["local-cluster"]
   # Keep the agent's Application if a cluster is briefly unreachable,
   # instead of ArgoCD pruning it on every network blip.
   tolerations:

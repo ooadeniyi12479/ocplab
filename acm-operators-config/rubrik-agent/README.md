@@ -22,7 +22,7 @@ rubrik-agent/
 │                            (image tag pinned here)
 ├── overlays/
 │   ├── dell1ocp4sno1/       plain Argo CD Application; sealed dockerhub-pull-secret; replicas 0
-│   ├── local-cluster/       ACM hub (ApplicationSet in gitops/acm/rubrik-agent)
+│   ├── local-cluster/       unused template (the hub runs overlay dell1ocp4sno1; the ApplicationSet skips local-cluster)
 │   └── test/                CI fixture
 ├── rsc/README.md            what RSC must provide (CRD, RubrikCluster, token, extra RBAC)
 └── test/
@@ -46,7 +46,7 @@ rubrik-agent/
 | Cluster | Mechanism |
 |---|---|
 | dell1ocp4sno1 (no ACM) | Application `rubrik-agent` in [`gitops/argocd/clusters/dell1ocp4sno1`](../../gitops/argocd/clusters/dell1ocp4sno1), child of the `dell1ocp4sno1-cluster-config` root app |
-| ACM managed clusters | ApplicationSet in [`gitops/acm/rubrik-agent`](../../gitops/acm/rubrik-agent) – label a cluster `backup=rubrik` and add `overlays/<name>` |
+| ACM managed clusters | ApplicationSet in [`gitops/acm/rubrik-agent`](../../gitops/acm/rubrik-agent) – label a cluster `gitops=ocplab` + `backup=rubrik` and add `overlays/<name>` |
 
 Controller RBAC (apply once by hand): [`gitops/rbac/rubrik-agent-rbac.yaml`](../../gitops/rbac/rubrik-agent-rbac.yaml).
 Secrets are sealed with the Sealed Secrets controller in namespace
