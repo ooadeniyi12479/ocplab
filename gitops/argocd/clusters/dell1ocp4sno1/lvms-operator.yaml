@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: lvms-operator
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ooadeniyi12479/ocplab.git
+    targetRevision: main
+    path: acm-operators-config/lvms/operator
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openshift-lvm-storage
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

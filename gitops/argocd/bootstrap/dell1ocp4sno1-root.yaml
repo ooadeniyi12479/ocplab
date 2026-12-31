@@ -1,0 +1,25 @@
+# Root ("app of apps") for dell1ocp4sno1 cluster configuration.
+# Bootstrap once by hand:
+#   oc apply -f gitops/rbac/argocd-lvms-rbac.yaml
+#   oc apply -f gitops/argocd/bootstrap/dell1ocp4sno1-root.yaml
+# After that, add/change child Applications in gitops/argocd/clusters/dell1ocp4sno1/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dell1ocp4sno1-cluster-config
+  namespace: openshift-gitops
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ooadeniyi12479/ocplab.git
+    targetRevision: main
+    path: gitops/argocd/clusters/dell1ocp4sno1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openshift-gitops
+  syncPolicy:
+    automated:
+      prune: false        # removing a child Application from Git must not delete it silently
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

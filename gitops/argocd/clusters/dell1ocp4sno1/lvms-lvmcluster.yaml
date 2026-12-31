@@ -1,0 +1,33 @@
+# The LVMCluster holds the node's storage: deleting it destroys every PV on
+# vg1. prune is off and the resource carries Prune=false,Delete=false.
+# SkipDryRunOnMissingResource + retry cover a fresh cluster where the
+# LVMCluster CRD only appears once lvms-operator has installed.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: lvms-lvmcluster
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ooadeniyi12479/ocplab.git
+    targetRevision: main
+    path: acm-operators-config/lvms/lvmcluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openshift-lvm-storage
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
