@@ -1,0 +1,15 @@
+# Registers every cluster chosen by Placement ocplab-spokes as an Argo CD
+# cluster in openshift-gitops (creates the cluster secrets), so the
+# ApplicationSets in ../sealed-secrets and ../rubrik-agent can deploy to it.
+apiVersion: apps.open-cluster-management.io/v1beta1
+kind: GitOpsCluster
+metadata:
+  name: ocplab-spokes
+spec:
+  argoServer:
+    cluster: local-cluster
+    argoNamespace: openshift-gitops
+  placementRef:
+    apiVersion: cluster.open-cluster-management.io/v1beta1
+    kind: Placement
+    name: ocplab-spokes

@@ -1,12 +1,12 @@
 # Hub-side resources that roll the Rubrik agent out to ACM managed clusters.
-# Onboard a cluster:  oc label managedcluster <name> backup=rubrik
-#   ...and create acm-operators-config/rubrik-agent/overlays/<name>/
+# Onboard a cluster (it must already be in Placement ocplab-spokes, i.e.
+# labelled gitops=ocplab, so Argo CD knows it):
+#   1. create acm-operators-config/rubrik-agent/overlays/<name>/
+#   2. label its ManagedCluster backup=rubrik
+#      (acm-operators-config/acm-hub/managed-clusters/<name>.yaml)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: openshift-gitops
 resources:
-  - managedclustersetbinding.yaml
   - placement.yaml
-  - gitopscluster.yaml
-  - acm-placement-configmap.yaml
   - applicationset.yaml

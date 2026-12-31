@@ -1,0 +1,42 @@
+# Sealed Secrets controller on every spoke (Placement ocplab-spokes), from
+# the same manifests as the hub (acm-operators-config/sealed-secrets).
+# Each cluster gets its own sealing key: seal per-cluster secrets with
+#   kubeseal --context <cluster> --controller-namespace sealed-secrets
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sealed-secrets
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - clusterDecisionResource:
+        configMapRef: acm-placement
+        labelSelector:
+          matchLabels:
+            cluster.open-cluster-management.io/placement: ocplab-spokes
+        requeueAfterSeconds: 180
+  template:
+    metadata:
+      name: 'sealed-secrets-{{.name}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/ooadeniyi12479/ocplab.git
+        targetRevision: main
+        path: acm-operators-config/sealed-secrets
+      destination:
+        server: '{{.server}}'
+        namespace: sealed-secrets
+      syncPolicy:
+        automated:
+          prune: false
+          selfHeal: true
+        syncOptions:
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

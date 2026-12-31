@@ -1,0 +1,34 @@
+# dell1ocp4sno2 - single-node OpenShift 4.22, imported into the ACM hub.
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: dell1ocp4sno2
+  labels:
+    name: dell1ocp4sno2
+    cloud: auto-detect
+    vendor: auto-detect
+    cluster.open-cluster-management.io/clusterset: default
+    # Opt-ins read by the hub's ApplicationSets (gitops/acm):
+    gitops: ocplab              # register in the hub Argo CD + Sealed Secrets
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  hubAcceptsClient: true
+---
+apiVersion: agent.open-cluster-management.io/v1
+kind: KlusterletAddonConfig
+metadata:
+  name: dell1ocp4sno2
+  namespace: dell1ocp4sno2
+  annotations:
+    # The namespace is created by ACM when the ManagedCluster appears.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  applicationManager:
+    enabled: true               # needed by GitOpsCluster / Argo CD push
+  certPolicyController:
+    enabled: true
+  policyController:
+    enabled: true
+  searchCollector:
+    enabled: true

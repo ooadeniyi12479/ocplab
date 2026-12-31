@@ -1,6 +1,7 @@
 # One Application per cluster chosen by Placement `rubrik-clusters`.
-# Each cluster uses overlays/<cluster-name> (registry path, its own sealed
-# pull secret and RubrikCluster resource). The hub is `local-cluster`.
+# Each cluster uses overlays/<cluster-name> (its own sealed pull secret and,
+# later, RubrikCluster resource). The hub (local-cluster) is excluded: it runs
+# the agent via the plain Application gitops/argocd/clusters/dell1ocp4sno1/rubrik-agent.yaml.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:

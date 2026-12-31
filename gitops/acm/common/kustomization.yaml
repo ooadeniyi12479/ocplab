@@ -1,0 +1,9 @@
+# Hub-side plumbing shared by the ApplicationSets in gitops/acm.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: openshift-gitops
+resources:
+  - managedclustersetbinding.yaml
+  - acm-placement-configmap.yaml
+  - placement-spokes.yaml
+  - gitopscluster.yaml

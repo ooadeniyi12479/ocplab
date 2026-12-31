@@ -9,3 +9,5 @@ resources:
   - rubrik-agent.yaml
   - acm-operator.yaml
   - acm-multiclusterhub.yaml
+  - acm-managed-clusters.yaml
+  - acm-spoke-gitops.yaml
