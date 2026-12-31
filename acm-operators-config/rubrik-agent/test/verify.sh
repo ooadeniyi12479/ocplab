@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 
 OVERLAY=${1:-overlays/test}
 MANIFEST=${2:-test/live-reference.yaml}
-EXPECTED_TAG=9.6.1
+EXPECTED_TAG=9.6.2
 NS=rubrik-agent
 DEPLOY=rubrik-appscontroller
 SA=rubrik-agent-sa
