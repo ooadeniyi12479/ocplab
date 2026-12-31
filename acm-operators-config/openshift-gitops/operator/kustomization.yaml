@@ -2,6 +2,10 @@
 # The operator creates the default Argo CD instance in namespace openshift-gitops.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# Managed by Argo CD itself: never prune or delete these, or Argo CD would
+# remove its own operator.
+commonAnnotations:
+  argocd.argoproj.io/sync-options: Prune=false,Delete=false
 resources:
   - namespace.yaml
   - operatorgroup.yaml

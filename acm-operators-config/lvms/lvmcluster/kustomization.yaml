@@ -2,5 +2,9 @@
 # (the LVMCluster CRD must exist).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# Managed by Argo CD: deleting the LVMCluster destroys all PVs on vg1, so it
+# is never pruned or deleted by Argo CD.
+commonAnnotations:
+  argocd.argoproj.io/sync-options: Prune=false,Delete=false
 resources:
   - lvmcluster.yaml

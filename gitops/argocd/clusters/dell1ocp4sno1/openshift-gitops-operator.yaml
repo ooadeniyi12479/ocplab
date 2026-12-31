@@ -1,0 +1,25 @@
+# Argo CD manages its own operator Subscription. prune is off and every
+# resource carries Prune=false,Delete=false, so nothing here can remove
+# the operator (and with it Argo CD itself).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openshift-gitops-operator
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ooadeniyi12479/ocplab.git
+    targetRevision: main
+    path: acm-operators-config/openshift-gitops/operator
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openshift-gitops-operator
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
