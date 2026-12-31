@@ -1,0 +1,18 @@
+# TEST-ONLY overlay: shows how the RSC-provided pieces plug in, using the
+# SYNTHETIC parts of ../sample-rsc-manifest.yaml. Never point an Argo CD
+# Application here - the CRD and RubrikCluster are invented.
+#
+# Where each file goes for real (see ../../rsc/README.md):
+#   crd-rubrikclusters.yaml   -> base/crds/              (all clusters)
+#   rbac-backup-reader.yaml   -> base/rbac.yaml          (all clusters)
+#   rubrikcluster.yaml        -> overlays/<cluster>/     (per cluster)
+#   rsc-credentials.secret.yaml -> overlays/<cluster>/ as a SealedSecret
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../overlays/test          # base + real registry path
+  - crd-rubrikclusters.yaml
+  - rbac-backup-reader.yaml
+  - rubrikcluster.yaml
+  - rsc-credentials.secret.yaml  # plain Secret OK here: fake token only

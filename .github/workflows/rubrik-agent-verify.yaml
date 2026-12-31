@@ -31,6 +31,9 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Sample RSC wiring matches the sample RSC manifest
+        run: acm-operators-config/rubrik-agent/test/verify.sh test/sample-rsc test/sample-rsc-manifest.yaml
+
       - name: Every overlay builds
         run: |
           set -e
