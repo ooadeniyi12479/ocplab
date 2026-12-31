@@ -13,7 +13,7 @@ metadata:
   name: rubrik-agent-sa
   namespace: rubrik-agent
 imagePullSecrets:
-  - name: jfrog-pull-secret
+  - name: dockerhub-pull-secret
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -60,10 +60,10 @@ spec:
     spec:
       serviceAccountName: rubrik-agent-sa
       imagePullSecrets:
-        - name: jfrog-pull-secret
+        - name: dockerhub-pull-secret
       containers:
         - name: appscontroller
-          image: trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller:9.6.1
+          image: docker.io/rubrikinc/appscontroller:9.6.1
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

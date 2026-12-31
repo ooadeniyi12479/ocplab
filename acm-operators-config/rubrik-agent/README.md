@@ -21,7 +21,7 @@ rubrik-agent/
 │                            rubrik-agent-rubrikcluster-reader, Deployment rubrik-appscontroller
 │                            (image tag pinned here)
 ├── overlays/
-│   ├── dell1ocp4sno1/       plain Argo CD Application; sealed jfrog-pull-secret; replicas 0
+│   ├── dell1ocp4sno1/       plain Argo CD Application; sealed dockerhub-pull-secret; replicas 0
 │   ├── local-cluster/       ACM hub (ApplicationSet in gitops/acm/rubrik-agent)
 │   └── test/                CI fixture
 ├── rsc/README.md            what RSC must provide (CRD, RubrikCluster, token, extra RBAC)
@@ -37,8 +37,8 @@ rubrik-agent/
 | ServiceAccount | `rubrik-agent-sa` |
 | Role / RoleBinding | `rubrik-agent-rubrikcluster-reader` – get/list/watch `rubrikclusters.clusters.kupr.rubrik.com` |
 | Deployment / container | `rubrik-appscontroller` / `appscontroller` (selector `app: rubrik-appscontroller`, immutable) |
-| Image | `trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller:9.6.1` |
-| Pull secret | `jfrog-pull-secret` (SealedSecret per cluster) |
+| Image | `docker.io/rubrikinc/appscontroller:9.6.1` (public Docker Hub repo; 9.6.2 also available) |
+| Pull secret | `dockerhub-pull-secret` - Docker Hub account `spcsng` + access token (SealedSecret per cluster) |
 | Security | runs under the default `restricted-v2` SCC |
 
 ## How it is deployed
@@ -90,7 +90,7 @@ Change `newTag` in `base/kustomization.yaml` and `EXPECTED_TAG` in
 | Symptom | Likely cause / fix |
 |---|---|
 | `unable to get cdm id … rubrikclusters.clusters.kupr.rubrik.com` | RubrikCluster CRD/resource missing – step 3 |
-| `ImagePullBackOff` | `jfrog-pull-secret` missing, sealed for another cluster, or expired credentials (JFrog *trial* registry) |
+| `ImagePullBackOff` | `dockerhub-pull-secret` missing, sealed for another cluster, or the spcsng access token revoked/expired (also: Docker Hub rate limit) |
 | SealedSecret `Synced=False` "already exists" | an unmanaged Secret with that name exists: `oc annotate secret <name> -n rubrik-agent sealedsecrets.bitnami.com/managed=true` |
 | `forbidden` errors in the agent log after start-up | operator needs more RBAC – take it from the RSC manifest into `base/rbac.yaml` |
 | Argo sync: `attempting to grant RBAC permissions not currently held` | `gitops/rbac/rubrik-agent-rbac.yaml` not applied |

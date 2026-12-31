@@ -1,4 +1,4 @@
-# TEST overlay used by CI: base + the registry path of the real install.
+# TEST overlay used by CI: base only (image and tag come from base).
 # test/verify.sh compares its render with test/live-reference.yaml (captured
 # from the running install on dell1ocp4sno1, no secrets). Do NOT point an
 # Argo CD Application at this path.
@@ -7,7 +7,3 @@ kind: Kustomization
 
 resources:
   - ../../base
-
-images:
-  - name: rubrik-appscontroller
-    newName: trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller
