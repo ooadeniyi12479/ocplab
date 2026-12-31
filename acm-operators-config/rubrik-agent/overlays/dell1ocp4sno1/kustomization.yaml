@@ -10,13 +10,8 @@ kind: Kustomization
 
 resources:
   - ../../base
-  # The existing jfrog-pull-secret, sealed for this cluster's controller.
-  - jfrog-pull-secret.sealedsecret.yaml
-
-# Registry path only - the tag is pinned in base.
-images:
-  - name: rubrik-appscontroller
-    newName: trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller
+  # Docker Hub pull secret (spcsng), sealed for this cluster's controller.
+  - dockerhub-pull-secret.sealedsecret.yaml
 
 patches:
   - target:

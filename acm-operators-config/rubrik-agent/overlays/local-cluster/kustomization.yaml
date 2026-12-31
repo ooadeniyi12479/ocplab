@@ -5,11 +5,5 @@ kind: Kustomization
 resources:
   - ../../base
   # Uncomment after sealing this cluster's pull secret (see secret.example.yaml):
-  # - jfrog-pull-secret.sealedsecret.yaml
+  # - dockerhub-pull-secret.sealedsecret.yaml
   # Plus the RubrikCluster resource from RSC (see ../../rsc/README.md).
-
-# Registry path only - the tag is pinned in base. Same mirror as
-# dell1ocp4sno1; point at your own mirror registry if different.
-images:
-  - name: rubrik-appscontroller
-    newName: trialmxfdy4.jfrog.io/sample-docker-remote/rubrikinc/appscontroller

@@ -17,14 +17,14 @@ spec:
     spec:
       serviceAccountName: rubrik-agent-sa
       imagePullSecrets:
-        - name: jfrog-pull-secret
+        - name: dockerhub-pull-secret
       securityContext:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: appscontroller
-          # Resolved by `images:` (tag in base, registry path per overlay)
+          # Resolved by `images:` in base/kustomization.yaml
           image: rubrik-appscontroller
           securityContext:
             allowPrivilegeEscalation: false
