@@ -5,3 +5,5 @@ resources:
   - openshift-gitops-operator.yaml
   - lvms-operator.yaml
   - lvms-lvmcluster.yaml
+  - sealed-secrets.yaml
+  - rubrik-agent.yaml
