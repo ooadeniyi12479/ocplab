@@ -1,6 +1,6 @@
 # One Application per cluster chosen by Placement `rubrik-clusters`.
-# Each cluster uses overlays/<cluster-name> (registry path + its own sealed
-# RSC registration secret). The hub is `local-cluster`.
+# Each cluster uses overlays/<cluster-name> (registry path, its own sealed
+# pull secret and RubrikCluster resource). The hub is `local-cluster`.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -28,7 +28,7 @@ spec:
         path: 'acm-operators-config/rubrik-agent/overlays/{{.name}}'
       destination:
         server: '{{.server}}'
-        namespace: rubrik-kupr
+        namespace: rubrik-agent
       syncPolicy:
         automated:
           prune: true
@@ -42,11 +42,4 @@ spec:
             duration: 10s
             factor: 2
             maxDuration: 3m
-      # The agent may write state back into its config secret after registering.
-      ignoreDifferences:
-        - kind: Secret
-          name: rubrik-agent-config
-          namespace: rubrik-kupr
-          jsonPointers:
-            - /data
       revisionHistoryLimit: 10

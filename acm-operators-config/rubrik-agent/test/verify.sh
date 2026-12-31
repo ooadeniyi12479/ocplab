@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# Verifies the rubrik-agent kustomize layout against an RSC manifest.
-# Usage: test/verify.sh [overlay-dir] [rsc-manifest]
-#   defaults: overlays/test  test/sample-rsc-manifest.yaml
+# Verifies a rubrik-agent overlay against a reference manifest of the real
+# agent (default: test/live-reference.yaml, captured from the running install
+# on dell1ocp4sno1 by test/capture-live.sh; an RSC-generated manifest works too).
+# Usage: test/verify.sh [overlay-dir] [reference-manifest]
 # Requires: oc or kubectl, jq, and yq (either mikefarah v4 or the python jq-wrapper).
 # Runs a server-side dry-run only if the cluster is reachable.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 OVERLAY=${1:-overlays/test}
-MANIFEST=${2:-test/sample-rsc-manifest.yaml}
-EXPECTED_TAG=9.6.2
-NS=rubrik-kupr
-DEPLOY=rubrik-backup-agent
-CLUSTERROLE=rubrik-backup-role
-SECRET=rubrik-agent-config
+MANIFEST=${2:-test/live-reference.yaml}
+EXPECTED_TAG=9.6.1
+NS=rubrik-agent
+DEPLOY=rubrik-appscontroller
+SA=rubrik-agent-sa
+ROLE=rubrik-agent-rubrikcluster-reader
 KUBECTL=$(command -v oc || command -v kubectl)
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail=0
@@ -40,38 +41,44 @@ pass "kustomize build ($(jq length "$TMP/r.json") objects)"
 R() { jq -cS "$1" "$TMP/r.json"; }
 M() { jq -cS "$1" "$TMP/m.json"; }
 DEP=".[] | select(.kind==\"Deployment\" and .metadata.name==\"$DEPLOY\")"
-SEC=".[] | select(.kind==\"Secret\" and .metadata.name==\"$SECRET\")"
-CR=".[]  | select(.kind==\"ClusterRole\" and .metadata.name==\"$CLUSTERROLE\")"
-C0="$DEP | .spec.template.spec.containers[0]"
+SAQ=".[] | select(.kind==\"ServiceAccount\" and .metadata.name==\"$SA\")"
+ROLEQ=".[] | select(.kind==\"Role\" and .metadata.name==\"$ROLE\")"
+RBQ=".[] | select(.kind==\"RoleBinding\" and .metadata.name==\"$ROLE\")"
+POD="$DEP | .spec.template.spec"
+C0="$POD | .containers[0]"
 
 echo "== Placeholders / version"
 if grep -q REPLACE_ME "$TMP/out.yaml"; then bad "REPLACE_ME still present"; else pass "no REPLACE_ME left"; fi
 img=$(jq -r "$C0 | .image" "$TMP/r.json")
 check "image tag is $EXPECTED_TAG" "${img##*:}" "$EXPECTED_TAG"
-check "version label" "$(jq -r "$DEP | .metadata.labels[\"app.kubernetes.io/version\"]" "$TMP/r.json")" "$EXPECTED_TAG"
 
-echo "== Compare with RSC manifest ($MANIFEST)"
+echo "== Compare with reference ($MANIFEST)"
 kinds='[.[] | .kind + "/" + .metadata.name] | sort'
 missing=$(jq -n --argjson r "$(R "$kinds")" --argjson m "$(M "$kinds")" '$m - $r | join(", ")' -r)
-[ -z "$missing" ] && pass "every manifest object is rendered" || bad "missing from render: $missing"
-check "image"          "$(R "$C0 | .image")"                          "$(M "$C0 | .image")"
-check "serviceAccount" "$(R "$DEP | .spec.template.spec.serviceAccountName")" "$(M "$DEP | .spec.template.spec.serviceAccountName")"
-check "envFrom secret" "$(R "$C0 | .envFrom[0].secretRef.name")"      "$(M "$C0 | .envFrom[0].secretRef.name")"
-ARGS="$C0 | [.args[]? | select(test(\"^--log-level\") | not)]"   # overlays may tune log level
-check "args (excl. log-level)" "$(R "$ARGS")"                         "$(M "$ARGS")"
-check "ClusterRole rules"      "$(R "$CR | .rules")"                  "$(M "$CR | .rules")"
-check "secret keys"            "$(R "$SEC | .stringData | keys")"     "$(M "$SEC | .stringData | keys")"
+[ -z "$missing" ] && pass "every reference object is rendered" || bad "missing from render: $missing"
+check "Deployment selector (immutable)" "$(R "$DEP | .spec.selector")"          "$(M "$DEP | .spec.selector")"
+check "image"                  "$(R "$C0 | .image")"                    "$(M "$C0 | .image")"
+check "container name"         "$(R "$C0 | .name")"                     "$(M "$C0 | .name")"
+check "serviceAccountName"     "$(R "$POD | .serviceAccountName")"      "$(M "$POD | .serviceAccountName")"
+check "pod imagePullSecrets"   "$(R "$POD | .imagePullSecrets")"        "$(M "$POD | .imagePullSecrets")"
+check "SA imagePullSecrets"    "$(R "$SAQ | .imagePullSecrets")"        "$(M "$SAQ | .imagePullSecrets")"
+check "container securityContext" "$(R "$C0 | .securityContext")"       "$(M "$C0 | .securityContext")"
+check "container resources"    "$(R "$C0 | .resources")"                "$(M "$C0 | .resources")"
+check "Role rules"             "$(R "$ROLEQ | .rules")"                 "$(M "$ROLEQ | .rules")"
+check "RoleBinding roleRef"    "$(R "$RBQ | .roleRef")"                 "$(M "$RBQ | .roleRef")"
+check "RoleBinding subjects"   "$(R "$RBQ | .subjects")"                "$(M "$RBQ | .subjects")"
 
 echo "== Internal consistency"
-keys=$(jq -r "$SEC | .stringData | keys[]" "$TMP/r.json")
-for v in $(jq -r "$C0 | .args[]?" "$TMP/r.json" | grep -o '\$([A-Z_]*)' | tr -d '$()'); do
-  grep -qx "$v" <<< "$keys" && pass "arg var \$($v) exists in secret" || bad "arg var \$($v) not in secret"
+sel=$(R "$DEP | .spec.selector.matchLabels | to_entries")
+tpl=$(R "$DEP | .spec.template.metadata.labels")
+jq -en --argjson s "$sel" --argjson t "$tpl" 'all($s[]; $t[.key] == .value)' >/dev/null \
+  && pass "selector matches pod template labels" || bad "selector $sel not in template labels $tpl"
+ps=$(jq -r "$POD | .imagePullSecrets[]?.name" "$TMP/r.json" | sort -u)
+for s in $ps; do
+  if jq -e --arg s "$s" '.[] | select((.kind=="Secret" or .kind=="SealedSecret") and .metadata.name==$s)' "$TMP/r.json" >/dev/null; then
+    pass "pull secret $s is provided by the overlay"
+  else echo "  NOTE pull secret $s not in this overlay (must already exist on the cluster)"; fi
 done
-uid=$(jq -r "$C0 | .securityContext.runAsUser // empty" "$TMP/m.json")
-scc=$(jq -r '.[] | select(.kind=="RoleBinding") | .roleRef.name' "$TMP/r.json")
-if [ -n "$uid" ] && [[ "$scc" != *nonroot* && "$scc" != *anyuid* && "$scc" != *privileged* ]]; then
-  bad "manifest pins runAsUser=$uid but SCC '$scc' assigns a random UID"
-else pass "SCC binding ($scc) allows manifest securityContext"; fi
 wrong=$(R "[.[] | select(.metadata.namespace != null and .metadata.namespace != \"$NS\") | .kind+\"/\"+.metadata.name] | join(\", \")")
 [ "$wrong" = '""' ] && pass "all namespaced objects in $NS" || bad "outside $NS ns: $wrong"
 
