@@ -1,0 +1,32 @@
+# Volume group vg1 on the four empty 50 GiB disks of dell1ocp4sno1
+# (sdb-sde, referenced by stable by-path names because /dev/sdX can change
+# across reboots). Thin provisioning is required for CSI VolumeSnapshots,
+# which the Rubrik agent uses; LVMS then creates the `lvms-vg1`
+# StorageClass and VolumeSnapshotClass.
+apiVersion: lvm.topolvm.io/v1alpha1
+kind: LVMCluster
+metadata:
+  name: lvmcluster
+  namespace: openshift-lvm-storage
+spec:
+  storage:
+    deviceClasses:
+      - name: vg1
+        default: true
+        fstype: xfs
+        deviceSelector:
+          paths:
+            - /dev/disk/by-path/pci-0000:01:02.0-scsi-0:0:0:1   # sdb 50G
+            - /dev/disk/by-path/pci-0000:01:03.0-scsi-0:0:0:2   # sdc 50G
+            - /dev/disk/by-path/pci-0000:01:04.0-scsi-0:0:0:3   # sdd 50G
+            - /dev/disk/by-path/pci-0000:01:05.0-scsi-0:0:0:4   # sde 50G
+          forceWipeDevicesAndDestroyAllData: false
+        thinPoolConfig:
+          name: thin-pool-1
+          sizePercent: 90
+          overprovisionRatio: 10
+          chunkSizeCalculationPolicy: Static
+          metadataSizeCalculationPolicy: Host
+        storageClassOptions:
+          reclaimPolicy: Delete
+          volumeBindingMode: WaitForFirstConsumer
